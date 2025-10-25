@@ -1,0 +1,1376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee View - Attendance Analyzer</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="dashboard-page">
+    <!-- Top Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-light bg-white fixed-top shadow-sm">
+        <div class="container-fluid px-4">
+            <a class="navbar-brand fw-bold text-primary" href="index.html">
+                <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Attendance Analyzer" class="logo-image me-2">
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#topNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="topNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link" href="dashboard.html">Dashboard</a></li>
+                    <li class="nav-item"><a class="nav-link active" href="employee-view.html">Employee & Organization View</a></li>
+                </ul>
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-user-circle"></i> Admin
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="#"><i class="fas fa-user"></i> Profile</a></li>
+                            <li><a class="dropdown-item" href="#"><i class="fas fa-cog"></i> Settings</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="login.html"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid content-offset">
+        <!-- Employee View Content -->
+        <div class="dashboard-content p-4">
+            <!-- Search Card -->
+            <div class="card mb-4 search-card">
+                <div class="card-body">
+                    <form id="employeeSearchForm">
+                        <div class="row g-3">
+                            <div class="col-12 col-md-7 col-lg-8 col-xl-9">
+                                <label for="employeeSearchInput" class="form-label fw-semibold">Search by Employee ID or Name</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-white"><i class="fas fa-search text-primary"></i></span>
+                                    <input id="employeeSearchInput" type="text" class="form-control border-start-0" placeholder="Enter Employee ID or Name (e.g., 1 or Drew Lewis)" autocomplete="off">
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-5 col-lg-4 col-xl-3">
+                                <label class="form-label fw-semibold d-none d-md-block">&nbsp;</label>
+                                <button class="btn btn-primary w-100" type="submit">
+                                    <i class="fas fa-search me-2"></i>Search
+                                </button>
+                            </div>
+                            <div class="col-12">
+                                <div id="searchStatus" class="text-muted small"></div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div>
+                        <h1 class="mb-0">Employee Profile</h1>
+                        <p class="text-muted">Detailed performance and wellbeing analytics for selected employee.</p>
+                    </div>
+                    <button class="btn btn-primary">
+                        <i class="fas fa-download me-2"></i>Download Report
+                    </button>
+                </div>
+
+                <div class="row">
+                    <!-- Default message when no employee is selected -->
+                    <div id="noEmployeeMessage" class="col-12 text-center">
+                        <div class="card bento-card p-5">
+                            <div class="mb-4">
+                                <i class="fas fa-search fa-3x text-muted mb-3"></i>
+                                <h3 class="text-muted">Search for an Employee</h3>
+                                <p class="text-muted">Enter an Employee ID (e.g., 1, 2, 3) or name (e.g., Drew Lewis, Avery Martinez) in the search box above to view their detailed profile and performance analytics.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Left Column - Profile Info Only -->
+                    <div class="col-md-4 col-lg-3">
+                        <div id="profileSection" class="profile-card" style="display: none;">
+                            <div class="profile-image-container">
+                                <div class="profile-image">
+                                    <i class="fas fa-user"></i>
+                                </div>
+                                <div class="status-indicator online"></div>
+                            </div>
+                            <div class="profile-info text-center">
+                                <h2 id="empName">John Doe</h2>
+                                <p id="empDesignation" class="designation">Senior Software Engineer</p>
+                                <p id="empId" class="employee-id">ID: 789012</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Column - Metrics & Performance -->
+                    <div class="col-md-8 col-lg-9">
+                        <div id="performanceSection" style="display: none;">
+                        <!-- Top Row - Efficiency & Cluster Cards -->
+                        <div class="row mb-4">
+                            <!-- Performance Score Card -->
+                            <div class="col-md-6 d-flex">
+                                <div class="card metrics-card bento-card w-100">
+                                    <div class="card-header">
+                                        <h5 class="card-title">Performance Score</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row">
+                                            <div class="col-5 text-center">
+                                                <div class="metric-box">
+                                                    <div id="empScore" class="score">85</div>
+                                                    <div id="empTrend" class="trend positive">
+                                                        <i class="fas fa-arrow-up"></i> <span class="trend-text">+5%</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="col-7">
+                                                <canvas id="performanceRadarChart" style="max-height: 180px;"></canvas>
+                                            </div>
+                                        </div>
+                                        <hr>
+                                        <div class="key-metrics">
+                                            <div class="metric-item">
+                                                <span class="label">Efficiency</span>
+                                                <span id="metricEfficiency" class="value">92%</span>
+                                            </div>
+                                            <div class="metric-item">
+                                                <span class="label">Attendance</span>
+                                                <span id="metricAttendance" class="value">95%</span>
+                                            </div>
+                                            <div class="metric-item">
+                                                <span class="label">Bay Hours</span>
+                                                <span id="metricBayHours" class="value">7.5 hrs</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Behavior Cluster Card -->
+                            <div class="col-md-6 d-flex">
+                                <div class="card cluster-card bento-card w-100">
+                                    <div class="card-header">
+                                        <h5 class="card-title">Behavior Cluster</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="cluster-matrix">
+                                            <div class="cluster-box cluster-green" data-cluster="1">
+                                                <div class="cluster-number">1</div>
+                                                <div class="cluster-name">Silent Overworker</div>
+                                            </div>
+                                            <div class="cluster-box cluster-blue" data-cluster="2">
+                                                <div class="cluster-number">2</div>
+                                                <div class="cluster-name">Consistent Performer</div>
+                                            </div>
+                                            <div class="cluster-box cluster-orange" data-cluster="3">
+                                                <div class="cluster-number">3</div>
+                                                <div class="cluster-name">Late Starter</div>
+                                            </div>
+                                            <div class="cluster-box cluster-red" data-cluster="4">
+                                                <div class="cluster-number">4</div>
+                                                <div class="cluster-name">Erratic / At-Risk</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Charts Row -->
+                        <div class="row mb-4">
+                            <!-- Work Hours Distribution -->
+                            <div class="col-md-6 d-flex">
+                                <div class="card bento-card w-100">
+                                    <div class="card-header">
+                                        <h5 class="card-title">Work Hours Distribution</h5>
+                                        <p class="card-subtitle text-muted">Average daily hours distribution across different work locations and activities.</p>
+                                    </div>
+                                    <div class="card-body" style="height: 350px; display: flex; align-items: center;">
+                                        <div style="width: 100%; height: 300px; position: relative;">
+                                            <canvas id="workHoursChart" style="width: 100% !important; height: 300px !important; display: block;"></canvas>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Time Distribution -->
+                            <div class="col-md-6 d-flex">
+                                <div class="card bento-card w-100">
+                                    <div class="card-header">
+                                        <h5 class="card-title">Time Distribution</h5>
+                                        <p class="card-subtitle text-muted">Percentage breakdown of time between Office, Break, and Out of Office activities.</p>
+                                    </div>
+                                    <div class="card-body" style="height: 350px; display: flex; align-items: center;">
+                                        <div style="width: 100%; height: 300px; position: relative;">
+                                            <canvas id="timeDistributionChart" style="width: 100% !important; height: 300px !important; display: block;"></canvas>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Comparison Charts Row -->
+                        <div class="row mb-4">
+                            <!-- Account Comparison -->
+                            <div class="col-md-6 d-flex">
+                                <div class="card bento-card w-100">
+                                    <div class="card-header">
+                                        <h5 class="card-title">Comparison with Account Average</h5>
+                                        <p class="card-subtitle text-muted">Employee's time distribution compared to others in the same account.</p>
+                                    </div>
+                                    <div class="card-body" style="height: 450px; display: flex; align-items: center;">
+                                        <div style="width: 100%; height: 400px; position: relative;">
+                                            <canvas id="accountComparisonChart" style="width: 100% !important; height: 400px !important; display: block;"></canvas>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Designation Comparison -->
+                            <div class="col-md-6 d-flex">
+                                <div class="card bento-card w-100">
+                                    <div class="card-header">
+                                        <h5 class="card-title">Comparison with Designation Average</h5>
+                                        <p class="card-subtitle text-muted">Employee's time distribution compared to others with same designation.</p>
+                                    </div>
+                                    <div class="card-body" style="height: 450px; display: flex; align-items: center;">
+                                        <div style="width: 100%; height: 400px; position: relative;">
+                                            <canvas id="designationComparisonChart" style="width: 100% !important; height: 400px !important; display: block;"></canvas>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Personalized Recommendations -->
+                        <div class="card bento-card">
+                            <div class="card-header">
+                                <h5 class="card-title">Personalized Recommendations</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="recommendations-list">
+                                    <div class="recommendation-item">
+                                        <div class="recommendation-icon">
+                                            <i class="fas fa-users"></i>
+                                        </div>
+                                        <div class="recommendation-content">
+                                            <h6>Team Engagement</h6>
+                                            <p>Encourage participation in team-building activities.</p>
+                                        </div>
+                                    </div>
+                                    <div class="recommendation-item">
+                                        <div class="recommendation-icon">
+                                            <i class="fas fa-star"></i>
+                                        </div>
+                                        <div class="recommendation-content">
+                                            <h6>Leadership Development</h6>
+                                            <p>Suggest mentorship opportunities to enhance leadership skills.</p>
+                                        </div>
+                                    </div>
+                                    <div class="recommendation-item">
+                                        <div class="recommendation-icon">
+                                            <i class="fas fa-code"></i>
+                                        </div>
+                                        <div class="recommendation-content">
+                                            <h6>Technical Skills</h6>
+                                            <p>Provide access to advanced technical training.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        </div> <!-- End performanceSection -->
+                    </div>
+                </div>
+        </div>
+
+        <!-- Organization Overview Section -->
+        <div id="organizationSection" class="dashboard-content p-4" style="display: none;">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1 class="mb-0">Organization Overview</h1>
+                    <p class="text-muted">Department-wise performance analytics and organizational insights.</p>
+                </div>
+                <button class="btn btn-primary">
+                    <i class="fas fa-download me-2"></i>Download Organization Report
+                </button>
+            </div>
+
+            <!-- Filters Card -->
+            <div class="card mb-4 filter-card">
+                <div class="card-header">
+                    <h5 class="card-title">Select Filters</h5>
+                </div>
+                <div class="card-body">
+                    <form id="filterForm">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label for="accountFilter" class="form-label fw-semibold">Filter by Account Code:</label>
+                                <select id="accountFilter" class="form-select">
+                                    <option value="">All Account Codes</option>
+                                    <option value="TM">TM</option>
+                                    <option value="TS">TS</option>
+                                    <option value="TC">TC</option>
+                                    <option value="TD">TD</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="designationFilter" class="form-label fw-semibold">Filter by Designation:</label>
+                                <select id="designationFilter" class="form-select">
+                                    <option value="">All Designations</option>
+                                    <option value="AL">AL - Associate Lead</option>
+                                    <option value="TDS">TDS - Technical Delivery Specialist</option>
+                                    <option value="SSE">SSE - Senior Software Engineer</option>
+                                    <option value="SE">SE - Software Engineer</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 d-flex align-items-end">
+                                <button type="submit" class="btn btn-primary me-2">
+                                    <i class="fas fa-filter me-2"></i>Apply Filters
+                                </button>
+                                <button type="reset" class="btn btn-outline-secondary">
+                                    <i class="fas fa-redo me-2"></i>Reset
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Overview Cards -->
+            <div class="row g-4 mb-4">
+                <div class="col-md-3">
+                    <div class="stat-card">
+                        <div class="stat-card-info">
+                            <h6>Total Employees</h6>
+                            <h3 id="totalEmployees">230</h3>
+                        </div>
+                        <div class="stat-card-icon">
+                            <i class="fas fa-users"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stat-card">
+                        <div class="stat-card-info">
+                            <h6>Avg. Efficiency</h6>
+                            <h3 id="avgEfficiency">87%</h3>
+                        </div>
+                        <div class="stat-card-icon">
+                            <i class="fas fa-chart-line"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stat-card">
+                        <div class="stat-card-info">
+                            <h6>Attendance Rate</h6>
+                            <h3 id="avgAttendance">95%</h3>
+                        </div>
+                        <div class="stat-card-icon success">
+                            <i class="fas fa-user-check"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stat-card">
+                        <div class="stat-card-info">
+                            <h6>Burnout Risk</h6>
+                            <h3 id="burnoutRisk">3</h3>
+                        </div>
+                        <div class="stat-card-icon warning">
+                            <i class="fas fa-exclamation-triangle"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Row -->
+            <div class="row g-4 mb-4">
+                <div class="col-md-8">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="card-title">Department-wise Performance</h5>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="departmentChart" height="300"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="card-title">Behavior Distribution</h5>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="behaviorChart" height="300"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Department Table -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title">Department Overview</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Department</th>
+                                    <th>Employees</th>
+                                    <th>Avg. Efficiency</th>
+                                    <th>Attendance Rate</th>
+                                    <th>Burnout Risk</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="departmentTableBody">
+                                <tr>
+                                    <td>IT Development</td>
+                                    <td>45</td>
+                                    <td>
+                                        <div class="progress">
+                                            <div class="progress-bar" role="progressbar" style="width: 88%">88%</div>
+                                        </div>
+                                    </td>
+                                    <td>96%</td>
+                                    <td><span class="badge bg-success">Low</span></td>
+                                    <td>
+                                        <button class="btn btn-sm btn-outline-primary">View Details</button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>HR</td>
+                                    <td>12</td>
+                                    <td>
+                                        <div class="progress">
+                                            <div class="progress-bar" role="progressbar" style="width: 92%">92%</div>
+                                        </div>
+                                    </td>
+                                    <td>98%</td>
+                                    <td><span class="badge bg-success">Low</span></td>
+                                    <td>
+                                        <button class="btn btn-sm btn-outline-primary">View Details</button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Custom JS -->
+    <script>
+        // Global variables
+        let employees = [];
+        let currentEmployee = null;
+        let workHoursChart, timeDistributionChart, performanceRadarChart, accountComparisonChart, designationComparisonChart;
+
+        // Load employee data from API
+        async function loadEmployeeData() {
+            try {
+                const response = await fetch('/api/employees');
+                if (response.ok) {
+                    employees = await response.json();
+                    console.log('Loaded', employees.length, 'employees from CSV data');
+                    
+                    // Don't initialize with any employee - start with empty state
+                    hideEmployeeProfile();
+                } else {
+                    console.error('Failed to load employee data');
+                    // Fallback to mock data
+                    loadMockData();
+                }
+            } catch (error) {
+                console.error('Error loading employee data:', error);
+                // Fallback to mock data
+                loadMockData();
+            }
+        }
+
+        // Fallback mock data function
+        function loadMockData() {
+            employees = [
+                {
+                    id: '789012', name: 'John Doe', designation: 'Senior Software Engineer',
+                    efficiency: 92, attendance: 95, bayHours: 7.5, cafeteriaHours: 0.5, oooHours: 0.8,
+                    officeHours: 8.0, breakHours: 1.0, score: 85, trend: 5, 
+                    cluster: 2, clusterType: 'Consistent Performer', punctuality: 95,
+                    monthly: [82, 88, 85, 90, 85, 88, 92, 85, 80, 88, 85, 90]
+                },
+                {
+                    id: '123456', name: 'Sophia Bennett', designation: 'Software Engineer',
+                    efficiency: 88, attendance: 93, bayHours: 7.1, cafeteriaHours: 0.7, oooHours: 1.2,
+                    officeHours: 7.8, breakHours: 1.2, score: 83, trend: 3,
+                    cluster: 1, clusterType: 'Silent Overworker', punctuality: 92,
+                    monthly: [80, 84, 82, 86, 84, 86, 88, 84, 78, 85, 83, 86]
+                },
+                {
+                    id: '654321', name: 'Michael Chen', designation: 'TDS',
+                    efficiency: 90, attendance: 96, bayHours: 8.0, cafeteriaHours: 0.3, oooHours: 0.5,
+                    officeHours: 8.5, breakHours: 0.8, score: 89, trend: -2,
+                    cluster: 3, clusterType: 'Late Starter', punctuality: 98,
+                    monthly: [86, 88, 90, 92, 91, 90, 89, 88, 87, 88, 89, 90]
+                }
+            ];
+            // Don't render any employee initially
+            hideEmployeeProfile();
+        }
+
+        // Initialize charts only when they need to be shown
+        function initializeChartsIfNeeded() {
+            if (!workHoursChart) {
+                const ctx = document.getElementById('workHoursChart');
+                if (ctx) {
+                    workHoursChart = new Chart(ctx.getContext('2d'), {
+                        type: 'bar',
+                        data: {
+                            labels: ['Bay', 'Cafeteria', 'OOO'],
+                            datasets: [{
+                                label: 'Hours',
+                                data: [7.5, 0.5, 1.0],
+                                backgroundColor: [
+                                    '#1565c0',  // Bay - Blue
+                                    '#42a5f5',  // Cafeteria - Light Blue
+                                    '#4caf50'   // OOO - Green
+                                ],
+                                borderColor: [
+                                    'rgba(13, 71, 161, 0.8)',
+                                    'rgba(13, 71, 161, 0.8)',
+                                    'rgba(13, 71, 161, 0.8)'
+                                ],
+                                borderWidth: 2,
+                                borderRadius: 8,
+                                borderSkipped: false
+                            }]
+                        },
+                        options: {
+                            responsive: false,
+                            maintainAspectRatio: false,
+                            aspectRatio: false,
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: {
+                                    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                                    titleColor: 'white',
+                                    bodyColor: 'white',
+                                    callbacks: {
+                                        label: function(context) {
+                                            return `Hours: ${context.parsed.y.toFixed(2)}`;
+                                        }
+                                    }
+                                },
+                                datalabels: {
+                                    anchor: 'end',
+                                    align: 'top',
+                                    color: '#0d47a1',
+                                    font: {
+                                        weight: 'bold',
+                                        size: 12
+                                    },
+                                    formatter: function(value) {
+                                        return value.toFixed(1);
+                                    }
+                                }
+                            },
+                            scales: {
+                                y: { 
+                                    beginAtZero: true,
+                                    max: 10,
+                                    grid: { 
+                                        display: true, 
+                                        color: 'rgba(21, 101, 192, 0.1)',
+                                        lineWidth: 1
+                                    },
+                                    ticks: {
+                                        color: '#0d47a1',
+                                        font: {
+                                            family: 'Arial'
+                                        }
+                                    },
+                                    title: {
+                                        display: true,
+                                        text: 'Hours',
+                                        color: '#0d47a1',
+                                        font: {
+                                            family: 'Arial',
+                                            size: 14
+                                        }
+                                    }
+                                },
+                                x: { 
+                                    grid: { display: false },
+                                    ticks: {
+                                        color: '#0d47a1',
+                                        font: {
+                                            family: 'Arial'
+                                        }
+                                    },
+                                    title: {
+                                        display: true,
+                                        text: 'Category',
+                                        color: '#0d47a1',
+                                        font: {
+                                            family: 'Arial',
+                                            size: 14
+                                        }
+                                    }
+                                }
+                            },
+                            layout: {
+                                padding: {
+                                    top: 30
+                                }
+                            },
+                            onHover: function(event, elements) {
+                                event.native.target.style.cursor = elements.length ? 'pointer' : 'default';
+                            }
+                        },
+                        plugins: [{
+                            afterDatasetsDraw: function(chart) {
+                                const ctx = chart.ctx;
+                                chart.data.datasets.forEach((dataset, i) => {
+                                    const meta = chart.getDatasetMeta(i);
+                                    meta.data.forEach((bar, index) => {
+                                        const data = dataset.data[index];
+                                        ctx.fillStyle = '#0d47a1';
+                                        ctx.font = 'bold 12px Arial';
+                                        ctx.textAlign = 'center';
+                                        ctx.fillText(data.toFixed(1), bar.x, bar.y - 8);
+                                    });
+                                });
+                            }
+                        }]
+                    });
+                }
+            }
+
+            if (!timeDistributionChart) {
+                const pieCtx = document.getElementById('timeDistributionChart');
+                if (pieCtx) {
+                    timeDistributionChart = new Chart(pieCtx.getContext('2d'), {
+                        type: 'doughnut',
+                        data: {
+                            labels: ['Office Hours', 'Break Hours', 'Out of Office'],
+                            datasets: [{
+                                data: [8.0, 1.0, 1.0],
+                                backgroundColor: [
+                                    '#1565c0',  // Office - Blue
+                                    '#42a5f5',  // Break - Light Blue
+                                    '#90caf9'   // OOO - Light Blue
+                                ],
+                                borderColor: 'white',
+                                borderWidth: 3,
+                                hoverOffset: 8
+                            }]
+                        },
+                        options: {
+                            responsive: false,
+                            maintainAspectRatio: false,
+                            aspectRatio: false,
+                            cutout: '50%',
+                            plugins: {
+                                legend: {
+                                    display: true,
+                                    position: 'right',
+                                    labels: {
+                                        color: '#0d47a1',
+                                        font: {
+                                            family: 'Arial',
+                                            size: 11
+                                        },
+                                        padding: 15,
+                                        usePointStyle: true,
+                                        pointStyle: 'circle'
+                                    }
+                                },
+                                tooltip: {
+                                    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                                    titleColor: 'white',
+                                    bodyColor: 'white',
+                                    callbacks: {
+                                        label: function(context) {
+                                            const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                            const percentage = ((context.parsed / total) * 100).toFixed(1);
+                                            return `${context.label}: ${context.parsed.toFixed(2)}h (${percentage}%)`;
+                                        }
+                                    }
+                                }
+                            },
+                            layout: {
+                                padding: {
+                                    top: 10,
+                                    bottom: 10,
+                                    left: 10,
+                                    right: 10
+                                }
+                            }
+                        }
+                    });
+                }
+            }
+
+            if (!performanceRadarChart) {
+                const radarCtx = document.getElementById('performanceRadarChart');
+                if (radarCtx) {
+                    performanceRadarChart = new Chart(radarCtx.getContext('2d'), {
+                        type: 'radar',
+                        data: {
+                            labels: ['Efficiency', 'Attendance', 'Punctuality', 'Bay Hours', 'Consistency'],
+                            datasets: [{
+                                label: 'Current',
+                                data: [92, 95, 95, 93, 88],
+                                backgroundColor: 'rgba(13, 71, 161, 0.2)',
+                                borderColor: '#0d47a1',
+                                borderWidth: 2,
+                                pointBackgroundColor: '#0d47a1',
+                                pointBorderColor: '#fff',
+                                pointBorderWidth: 2,
+                                pointRadius: 4
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: true,
+                            plugins: {
+                                legend: { display: false }
+                            },
+                            scales: {
+                                r: {
+                                    beginAtZero: true,
+                                    max: 100,
+                                    ticks: {
+                                        stepSize: 20,
+                                        display: false
+                                    },
+                                    grid: {
+                                        color: 'rgba(0, 0, 0, 0.1)'
+                                    },
+                                    pointLabels: {
+                                        font: {
+                                            size: 10
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    });
+                }
+            }
+
+            // Account Comparison Chart
+            if (!accountComparisonChart) {
+                const accountCtx = document.getElementById('accountComparisonChart');
+                if (accountCtx) {
+                    accountComparisonChart = new Chart(accountCtx.getContext('2d'), {
+                        type: 'bar',
+                        data: {
+                            labels: ['Office', 'Bay', 'Break'],
+                            datasets: [{
+                                label: 'Employee',
+                                data: [8.0, 7.5, 1.0],
+                                backgroundColor: '#1565c0',
+                                borderColor: 'rgba(13, 71, 161, 0.8)',
+                                borderWidth: 2,
+                                borderRadius: 8,
+                                borderSkipped: false
+                            }, {
+                                label: 'Account Average',
+                                data: [7.8, 7.2, 1.2],
+                                backgroundColor: '#90caf9',
+                                borderColor: 'rgba(144, 202, 249, 0.8)',
+                                borderWidth: 2,
+                                borderRadius: 8,
+                                borderSkipped: false
+                            }]
+                        },
+                        options: {
+                            responsive: false,
+                            maintainAspectRatio: false,
+                            aspectRatio: false,
+                            plugins: {
+                                legend: { 
+                                    display: true,
+                                    position: 'top',
+                                    labels: {
+                                        color: '#0d47a1',
+                                        font: { size: 12 }
+                                    }
+                                },
+                                tooltip: {
+                                    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                                    titleColor: 'white',
+                                    bodyColor: 'white',
+                                    callbacks: {
+                                        label: function(context) {
+                                            return `${context.dataset.label}: ${context.parsed.y.toFixed(2)} hrs`;
+                                        }
+                                    }
+                                }
+                            },
+                            scales: {
+                                y: { 
+                                    beginAtZero: true,
+                                    max: 15,
+                                    grid: { 
+                                        display: true, 
+                                        color: 'rgba(21, 101, 192, 0.1)',
+                                        lineWidth: 1
+                                    },
+                                    ticks: {
+                                        color: '#0d47a1',
+                                        font: { family: 'Arial' }
+                                    },
+                                    title: {
+                                        display: true,
+                                        text: 'Hours',
+                                        color: '#0d47a1',
+                                        font: { family: 'Arial', size: 14 }
+                                    }
+                                },
+                                x: { 
+                                    grid: { display: false },
+                                    ticks: {
+                                        color: '#0d47a1',
+                                        font: { family: 'Arial' }
+                                    }
+                                }
+                            },
+                            layout: { padding: { top: 50, bottom: 20, left: 10, right: 10 } },
+                            onHover: function(event, elements) {
+                                event.native.target.style.cursor = elements.length ? 'pointer' : 'default';
+                            }
+                        },
+                        plugins: [{
+                            afterDatasetsDraw: function(chart) {
+                                const ctx = chart.ctx;
+                                chart.data.datasets.forEach((dataset, datasetIndex) => {
+                                    const meta = chart.getDatasetMeta(datasetIndex);
+                                    meta.data.forEach((bar, index) => {
+                                        const data = dataset.data[index];
+                                        ctx.fillStyle = '#0d47a1';
+                                        ctx.font = 'bold 11px Arial';
+                                        ctx.textAlign = 'center';
+                                        ctx.fillText(data.toFixed(1), bar.x, bar.y - 5);
+                                    });
+                                });
+                            }
+                        }]
+                    });
+                }
+            }
+
+            // Designation Comparison Chart
+            if (!designationComparisonChart) {
+                const designationCtx = document.getElementById('designationComparisonChart');
+                if (designationCtx) {
+                    designationComparisonChart = new Chart(designationCtx.getContext('2d'), {
+                        type: 'bar',
+                        data: {
+                            labels: ['Office', 'Bay', 'Break'],
+                            datasets: [{
+                                label: 'Employee',
+                                data: [8.0, 7.5, 1.0],
+                                backgroundColor: '#1565c0',
+                                borderColor: 'rgba(13, 71, 161, 0.8)',
+                                borderWidth: 2,
+                                borderRadius: 8,
+                                borderSkipped: false
+                            }, {
+                                label: 'Designation Average',
+                                data: [7.9, 7.3, 1.1],
+                                backgroundColor: '#90caf9',
+                                borderColor: 'rgba(144, 202, 249, 0.8)',
+                                borderWidth: 2,
+                                borderRadius: 8,
+                                borderSkipped: false
+                            }]
+                        },
+                        options: {
+                            responsive: false,
+                            maintainAspectRatio: false,
+                            aspectRatio: false,
+                            plugins: {
+                                legend: { 
+                                    display: true,
+                                    position: 'top',
+                                    labels: {
+                                        color: '#0d47a1',
+                                        font: { size: 12 }
+                                    }
+                                },
+                                tooltip: {
+                                    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                                    titleColor: 'white',
+                                    bodyColor: 'white',
+                                    callbacks: {
+                                        label: function(context) {
+                                            return `${context.dataset.label}: ${context.parsed.y.toFixed(2)} hrs`;
+                                        }
+                                    }
+                                }
+                            },
+                            scales: {
+                                y: { 
+                                    beginAtZero: true,
+                                    max: 15,
+                                    grid: { 
+                                        display: true, 
+                                        color: 'rgba(21, 101, 192, 0.1)',
+                                        lineWidth: 1
+                                    },
+                                    ticks: {
+                                        color: '#0d47a1',
+                                        font: { family: 'Arial' }
+                                    },
+                                    title: {
+                                        display: true,
+                                        text: 'Hours',
+                                        color: '#0d47a1',
+                                        font: { family: 'Arial', size: 14 }
+                                    }
+                                },
+                                x: { 
+                                    grid: { display: false },
+                                    ticks: {
+                                        color: '#0d47a1',
+                                        font: { family: 'Arial' }
+                                    }
+                                }
+                            },
+                            layout: { padding: { top: 50, bottom: 20, left: 10, right: 10 } },
+                            onHover: function(event, elements) {
+                                event.native.target.style.cursor = elements.length ? 'pointer' : 'default';
+                            }
+                        },
+                        plugins: [{
+                            afterDatasetsDraw: function(chart) {
+                                const ctx = chart.ctx;
+                                chart.data.datasets.forEach((dataset, datasetIndex) => {
+                                    const meta = chart.getDatasetMeta(datasetIndex);
+                                    meta.data.forEach((bar, index) => {
+                                        const data = dataset.data[index];
+                                        ctx.fillStyle = '#0d47a1';
+                                        ctx.font = 'bold 11px Arial';
+                                        ctx.textAlign = 'center';
+                                        ctx.fillText(data.toFixed(1), bar.x, bar.y - 5);
+                                    });
+                                });
+                            }
+                        }]
+                    });
+                }
+            }
+        }
+
+        function renderEmployee(emp) {
+            if (!emp) return;
+            
+            // Hide default message and show employee sections
+            document.getElementById('noEmployeeMessage').style.display = 'none';
+            document.getElementById('profileSection').style.display = 'block';
+            document.getElementById('performanceSection').style.display = 'block';
+            document.getElementById('organizationSection').style.display = 'block';
+            
+            // Initialize charts if not already done
+            setTimeout(() => {
+                initializeChartsIfNeeded();
+            }, 100);
+            
+            // Update employee information
+            document.getElementById('empName').textContent = emp.name;
+            document.getElementById('empDesignation').textContent = emp.designation;
+            document.getElementById('empId').textContent = `ID: ${emp.id}`;
+            document.getElementById('metricEfficiency').textContent = `${emp.efficiency}%`;
+            document.getElementById('metricAttendance').textContent = `${emp.attendance}%`;
+            document.getElementById('metricBayHours').textContent = `${emp.bayHours} hrs`;
+            document.getElementById('empScore').textContent = emp.score;
+
+            // Update cluster matrix highlighting based on behavior type
+            document.querySelectorAll('.cluster-box').forEach(box => {
+                box.classList.remove('active');
+            });
+            const activeCluster = document.querySelector(`.cluster-box[data-cluster="${emp.cluster}"]`);
+            if (activeCluster) {
+                activeCluster.classList.add('active');
+            }
+
+            const trend = document.getElementById('empTrend');
+            trend.classList.remove('positive');
+            trend.classList.remove('negative');
+            if (emp.trend >= 0) {
+                trend.classList.add('positive');
+                trend.innerHTML = `<i class="fas fa-arrow-up"></i> <span class="trend-text">+${emp.trend}%</span>`;
+            } else {
+                trend.classList.add('negative');
+                trend.innerHTML = `<i class="fas fa-arrow-down"></i> <span class="trend-text">${emp.trend}%</span>`;
+            }
+
+            // Update charts after a small delay to ensure charts are initialized
+            setTimeout(() => {
+                if (workHoursChart) {
+                    const bayHours = emp.bayHours || 7.5;
+                    const cafeteriaHours = emp.cafeteriaHours || 0.5;
+                    const oooHours = emp.oooHours || 1.0;
+                    
+                    workHoursChart.data.datasets[0].data = [bayHours, cafeteriaHours, oooHours];
+                    workHoursChart.update();
+                }
+
+                if (timeDistributionChart) {
+                    const officeHours = emp.officeHours || 8.0;
+                    const breakHours = emp.breakHours || 1.0;
+                    const oooHours = emp.oooHours || 1.0;
+                    
+                    timeDistributionChart.data.datasets[0].data = [officeHours, breakHours, oooHours];
+                    timeDistributionChart.update();
+                }
+
+                // Update Performance Radar Chart
+                if (performanceRadarChart) {
+                    const bayHoursPercent = Math.round((emp.bayHours / 8) * 100);
+                    const consistency = Math.round(emp.monthly ? emp.monthly.reduce((a, b) => a + b) / emp.monthly.length : 85);
+                    performanceRadarChart.data.datasets[0].data = [
+                        emp.efficiency,
+                        emp.attendance,
+                        emp.punctuality,
+                        bayHoursPercent,
+                        consistency
+                    ];
+                    performanceRadarChart.update();
+                }
+
+                // Update Account Comparison Chart
+                if (accountComparisonChart) {
+                    const employeeData = [emp.officeHours || 8.0, emp.bayHours || 7.5, emp.breakHours || 1.0];
+                    
+                    // Calculate account averages (mock data for now - would come from API in real implementation)
+                    const accountAvgData = [
+                        (emp.officeHours || 8.0) * 0.95 + Math.random() * 0.4 - 0.2, // Account avg office hours
+                        (emp.bayHours || 7.5) * 0.93 + Math.random() * 0.4 - 0.2,     // Account avg bay hours
+                        (emp.breakHours || 1.0) * 1.1 + Math.random() * 0.3 - 0.15    // Account avg break hours
+                    ];
+                    
+                    accountComparisonChart.data.datasets[0].data = employeeData;
+                    accountComparisonChart.data.datasets[1].data = accountAvgData;
+                    accountComparisonChart.update();
+                }
+
+                // Update Designation Comparison Chart
+                if (designationComparisonChart) {
+                    const employeeData = [emp.officeHours || 8.0, emp.bayHours || 7.5, emp.breakHours || 1.0];
+                    
+                    // Calculate designation averages (mock data for now - would come from API in real implementation)
+                    const designationAvgData = [
+                        (emp.officeHours || 8.0) * 0.97 + Math.random() * 0.3 - 0.15, // Designation avg office hours
+                        (emp.bayHours || 7.5) * 0.95 + Math.random() * 0.3 - 0.15,     // Designation avg bay hours
+                        (emp.breakHours || 1.0) * 1.05 + Math.random() * 0.2 - 0.1     // Designation avg break hours
+                    ];
+                    
+                    designationComparisonChart.data.datasets[0].data = employeeData;
+                    designationComparisonChart.data.datasets[1].data = designationAvgData;
+                    designationComparisonChart.update();
+                }
+            }, 200);
+        }
+
+        function hideEmployeeProfile() {
+            // Show default message and hide employee sections
+            document.getElementById('noEmployeeMessage').style.display = 'block';
+            document.getElementById('profileSection').style.display = 'none';
+            document.getElementById('performanceSection').style.display = 'none';
+            document.getElementById('organizationSection').style.display = 'none';
+        }
+
+        // Default render
+        renderEmployee(employees[0]);
+
+        // Search handling with API
+        const form = document.getElementById('employeeSearchForm');
+        const input = document.getElementById('employeeSearchInput');
+        const status = document.getElementById('searchStatus');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const q = input.value.trim();
+            if (!q) { 
+                status.textContent = 'Enter an employee ID or name to search.'; 
+                return; 
+            }
+
+            status.textContent = 'Searching...';
+            
+            try {
+                const response = await fetch(`/api/search_employee?q=${encodeURIComponent(q)}`);
+                if (response.ok) {
+                    const results = await response.json();
+                    if (results.length > 0) {
+                        const emp = results[0]; // Take first match
+                        renderEmployee(emp);
+                        status.textContent = `Showing results for "${emp.name}" (${emp.id})`;
+                    } else {
+                        status.textContent = 'No matching employee found.';
+                    }
+                } else {
+                    status.textContent = 'Error searching for employee.';
+                }
+            } catch (error) {
+                console.error('Search error:', error);
+                // Fallback to local search
+                const emp = employees.find(e => 
+                    e.id.toLowerCase().includes(q.toLowerCase()) || 
+                    e.name.toLowerCase().includes(q.toLowerCase())
+                );
+                if (emp) {
+                    renderEmployee(emp);
+                    status.textContent = `Showing results for "${emp.name}" (${emp.id})`;
+                } else {
+                    status.textContent = 'No matching employee found.';
+                }
+            }
+        });
+
+        // Organization Overview JavaScript
+        let departmentData = [];
+        let filteredData = [];
+        let deptChartInstance, behaviorChartInstance;
+
+        // Load organization data from API
+        async function loadOrganizationData() {
+            try {
+                const response = await fetch('/api/organization_data');
+                if (response.ok) {
+                    departmentData = await response.json();
+                    filteredData = [...departmentData];
+                    console.log('Loaded organization data:', departmentData.length, 'departments');
+                    updateOrganizationDisplay();
+                } else {
+                    console.error('Failed to load organization data');
+                    loadMockOrganizationData();
+                }
+            } catch (error) {
+                console.error('Error loading organization data:', error);
+                loadMockOrganizationData();
+            }
+        }
+
+        // Fallback mock organization data
+        function loadMockOrganizationData() {
+            departmentData = [
+                { name: 'IT Development', accountCode: 'TM', designation: 'SSE', employees: 45, efficiency: 88, attendance: 96, burnoutRisk: 'Low' },
+                { name: 'IT Development', accountCode: 'TM', designation: 'SE', employees: 30, efficiency: 85, attendance: 94, burnoutRisk: 'Medium' },
+                { name: 'IT Development', accountCode: 'TS', designation: 'SSE', employees: 25, efficiency: 90, attendance: 97, burnoutRisk: 'Low' },
+                { name: 'HR', accountCode: 'TM', designation: 'AL', employees: 12, efficiency: 92, attendance: 98, burnoutRisk: 'Low' },
+                { name: 'HR', accountCode: 'TS', designation: 'TDS', employees: 8, efficiency: 89, attendance: 95, burnoutRisk: 'Low' },
+                { name: 'Finance', accountCode: 'TC', designation: 'SSE', employees: 18, efficiency: 85, attendance: 93, burnoutRisk: 'Medium' },
+                { name: 'Finance', accountCode: 'TC', designation: 'SE', employees: 15, efficiency: 82, attendance: 91, burnoutRisk: 'Medium' },
+                { name: 'Sales', accountCode: 'TD', designation: 'AL', employees: 35, efficiency: 90, attendance: 92, burnoutRisk: 'Low' },
+                { name: 'Sales', accountCode: 'TD', designation: 'TDS', employees: 20, efficiency: 87, attendance: 90, burnoutRisk: 'Medium' },
+                { name: 'Marketing', accountCode: 'TM', designation: 'SSE', employees: 22, efficiency: 87, attendance: 94, burnoutRisk: 'Low' }
+            ];
+            filteredData = [...departmentData];
+            updateOrganizationDisplay();
+        }
+
+        // Initialize organization charts
+        function initializeOrganizationCharts() {
+            // Department Chart
+            const deptChart = document.getElementById('departmentChart').getContext('2d');
+            deptChartInstance = new Chart(deptChart, {
+                type: 'bar',
+                data: {
+                    labels: ['IT Development', 'HR', 'Finance', 'Sales', 'Marketing'],
+                    datasets: [{
+                        label: 'Efficiency',
+                        data: [87, 91, 84, 89, 87],
+                        backgroundColor: '#0d47a1'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, max: 100 }
+                    }
+                }
+            });
+
+            // Behavior Chart
+            const behaviorChart = document.getElementById('behaviorChart').getContext('2d');
+            behaviorChartInstance = new Chart(behaviorChart, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Consistent Performer', 'High Performer', 'Variable Pattern', 'Silent Overworker'],
+                    datasets: [{
+                        data: [40, 25, 20, 15],
+                        backgroundColor: ['#4caf50', '#2196f3', '#ff9800', '#f44336']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+
+            updateOrganizationDisplay();
+        }
+
+        // Update all organization displays based on filtered data
+        function updateOrganizationDisplay() {
+            updateOrganizationStats();
+            updateDepartmentChart();
+            updateDepartmentTable();
+        }
+
+        // Update organization statistics cards
+        function updateOrganizationStats() {
+            const totalEmployees = filteredData.reduce((sum, dept) => sum + dept.employees, 0);
+            const avgEfficiency = Math.round(
+                filteredData.reduce((sum, dept) => sum + dept.efficiency, 0) / filteredData.length
+            );
+            const avgAttendance = Math.round(
+                filteredData.reduce((sum, dept) => sum + dept.attendance, 0) / filteredData.length
+            );
+            const burnoutRisk = filteredData.filter(d => d.burnoutRisk === 'Medium' || d.burnoutRisk === 'High').length;
+
+            document.getElementById('totalEmployees').textContent = totalEmployees;
+            document.getElementById('avgEfficiency').textContent = avgEfficiency + '%';
+            document.getElementById('avgAttendance').textContent = avgAttendance + '%';
+            document.getElementById('burnoutRisk').textContent = burnoutRisk;
+        }
+
+        // Update department chart
+        function updateDepartmentChart() {
+            // Group by department name and calculate average efficiency
+            const deptMap = {};
+            filteredData.forEach(dept => {
+                if (!deptMap[dept.name]) {
+                    deptMap[dept.name] = { total: 0, count: 0 };
+                }
+                deptMap[dept.name].total += dept.efficiency;
+                deptMap[dept.name].count++;
+            });
+
+            const labels = Object.keys(deptMap);
+            const data = labels.map(name => Math.round(deptMap[name].total / deptMap[name].count));
+
+            deptChartInstance.data.labels = labels;
+            deptChartInstance.data.datasets[0].data = data;
+            deptChartInstance.update();
+        }
+
+        // Update department table
+        function updateDepartmentTable() {
+            const tbody = document.getElementById('departmentTableBody');
+            tbody.innerHTML = '';
+
+            // Group by department name
+            const deptMap = {};
+            filteredData.forEach(dept => {
+                if (!deptMap[dept.name]) {
+                    deptMap[dept.name] = {
+                        employees: 0,
+                        efficiency: 0,
+                        attendance: 0,
+                        burnoutRisk: 'Low',
+                        count: 0
+                    };
+                }
+                deptMap[dept.name].employees += dept.employees;
+                deptMap[dept.name].efficiency += dept.efficiency;
+                deptMap[dept.name].attendance += dept.attendance;
+                deptMap[dept.name].count++;
+                if (dept.burnoutRisk === 'High' || (dept.burnoutRisk === 'Medium' && deptMap[dept.name].burnoutRisk !== 'High')) {
+                    deptMap[dept.name].burnoutRisk = dept.burnoutRisk;
+                }
+            });
+
+            Object.keys(deptMap).forEach(deptName => {
+                const dept = deptMap[deptName];
+                const avgEfficiency = Math.round(dept.efficiency / dept.count);
+                const avgAttendance = Math.round(dept.attendance / dept.count);
+                const badgeClass = dept.burnoutRisk === 'High' ? 'bg-danger' : 
+                                   dept.burnoutRisk === 'Medium' ? 'bg-warning' : 'bg-success';
+
+                const row = `
+                    <tr>
+                        <td>${deptName}</td>
+                        <td>${dept.employees}</td>
+                        <td>
+                            <div class="progress">
+                                <div class="progress-bar" role="progressbar" style="width: ${avgEfficiency}%">${avgEfficiency}%</div>
+                            </div>
+                        </td>
+                        <td>${avgAttendance}%</td>
+                        <td><span class="badge ${badgeClass}">${dept.burnoutRisk}</span></td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-primary">View Details</button>
+                        </td>
+                    </tr>
+                `;
+                tbody.innerHTML += row;
+            });
+
+            if (filteredData.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center">No data matches the selected filters</td></tr>';
+            }
+        }
+
+        // Handle filter form submission
+        document.getElementById('filterForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            applyOrganizationFilters();
+        });
+
+        // Handle reset button
+        document.getElementById('filterForm').addEventListener('reset', function() {
+            setTimeout(() => applyOrganizationFilters(), 0);
+        });
+
+        // Apply organization filters
+        function applyOrganizationFilters() {
+            const accountCode = document.getElementById('accountFilter').value;
+            const designation = document.getElementById('designationFilter').value;
+
+            filteredData = departmentData.filter(dept => {
+                const matchAccount = !accountCode || dept.accountCode === accountCode;
+                const matchDesignation = !designation || dept.designation === designation;
+                return matchAccount && matchDesignation;
+            });
+
+            updateOrganizationDisplay();
+        }
+
+        // Initialize everything when page loads
+        document.addEventListener('DOMContentLoaded', async () => {
+            // Load employee data first
+            await loadEmployeeData();
+            
+            // Then load organization data
+            await loadOrganizationData();
+            
+            // Initialize organization charts after data is loaded
+            setTimeout(() => {
+                initializeOrganizationCharts();
+            }, 100);
+        });
+    </script>
+</body>
+</html>
